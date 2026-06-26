@@ -1,0 +1,113 @@
+version: 2
+
+models:
+  - name: mart_customer_churn
+    config:
+      materialized: view
+    description: >
+      Churn classification for each customer based on recency of their last order.
+      A customer is classified as 'churned' if their last order was 90+ days ago,
+      'at_risk' if 60-89 days ago, 'active' if within the last 60 days, and
+      'never_ordered' if they signed up but never placed a completed order.
+      The reference date is derived from the latest order across the dataset.
+    columns:
+      - name: customer_id
+        description: "Unique identifier for each customer."
+        tests:
+          - unique
+          - not_null
+      - name: first_name
+        description: "Customer's first name."
+      - name: last_name
+        description: "Customer's last name."
+      - name: email
+        description: "Customer's email address."
+      - name: city
+        description: "Customer's city of residence."
+      - name: state
+        description: "Customer's state of residence."
+      - name: signup_date
+        description: "Date when the customer signed up."
+      - name: cohort_month
+        description: "Year-month cohort grouping for retention analysis."
+      - name: acquisition_channel
+        description: "Marketing channel through which the customer was acquired."
+      - name: first_order_date
+        description: "Date of the customer's first completed order."
+      - name: last_order_date
+        description: "Date of the customer's most recent completed order."
+      - name: total_orders
+        description: "Total number of completed orders placed by the customer."
+      - name: total_revenue
+        description: "Total revenue from the customer's completed orders."
+      - name: days_since_last_order
+        description: "Number of days since the customer's last completed order."
+      - name: churn_status
+        description: "Churn classification — 'active', 'at_risk', 'churned', or 'never_ordered'."
+      - name: last_order_month
+        description: "Year-month of the customer's last completed order."
+      - name: churned_from_month
+        description: "Month from which the customer is considered churned (null if not churned)."
+
+  - name: mart_customer_retention
+    config:
+      materialized: view
+    description: >
+      Monthly cohort retention analysis. Each cohort is defined by the month of a customer's
+      first purchase (based on signup_date). For each subsequent month, the model tracks
+      how many of those customers remain active and calculates the retention rate
+      (active_customers / cohort_size * 100).
+    columns:
+      - name: cohort_month
+        description: "Calendar month defining the customer cohort (signup month)."
+        tests:
+          - not_null
+      - name: month_offset
+        description: "Number of months elapsed since the cohort month (0 = cohort month)."
+        tests:
+          - not_null
+      - name: revenue_month
+        description: "Calendar month of observed customer activity."
+      - name: active_customers
+        description: "Number of customers from the cohort who made a purchase in this month."
+      - name: cohort_size
+        description: "Total number of customers in the cohort (denominator for retention)."
+      - name: retention_rate_pct
+        description: "Percentage of the cohort that remained active (active_customers / cohort_size * 100)."
+
+  - name: mart_marketing_spend
+    config:
+      materialized: view
+    description: >
+      Daily marketing spend and performance analysis by channel. Combines spend data
+      with attributed order revenue and new customer acquisition to provide a
+      comprehensive view of marketing ROI including CPC, CPM, CTR, and ROAS.
+    columns:
+      - name: spend_date
+        description: "Date of marketing spend."
+        tests:
+          - not_null
+      - name: channel
+        description: "Marketing channel name (e.g. display, email, paid_search, referral, social)."
+        tests:
+          - not_null
+      - name: total_spend_usd
+        description: "Total marketing spend in USD for the date and channel."
+      - name: total_clicks
+        description: "Total number of clicks for the date and channel."
+      - name: total_impressions
+        description: "Total number of impressions for the date and channel."
+      - name: cpc
+        description: "Cost per click (total_spend_usd / total_clicks)."
+      - name: cpm
+        description: "Cost per mille — cost per 1000 impressions."
+      - name: click_through_rate_pct
+        description: "Click-through rate as a percentage (clicks / impressions * 100)."
+      - name: attributed_orders
+        description: "Number of completed orders attributed to this channel on this date."
+      - name: attributed_revenue_usd
+        description: "Total revenue from orders attributed to this channel on this date."
+      - name: new_customers_acquired
+        description: "Number of new customers acquired through this channel on this date."
+      - name: roas
+        description: "Return on ad spend (attributed_revenue_usd / total_spend_usd)."
