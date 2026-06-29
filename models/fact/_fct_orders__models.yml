@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      Fact table for completed orders (status 'F') from 1992, enriched with customer
+      demographic attributes. One row per order at the order grain.
+    config:
+      materialized: table
+    columns:
+      - name: O_ORDERKEY
+        description: "Primary key — unique order identifier from TPCH"
+        tests:
+          - unique
+          - not_null
+
+      - name: O_CUSTKEY
+        description: "Foreign key to the customer who placed the order"
+        tests:
+          - not_null
+
+      - name: O_ORDERSTATUS
+        description: "Order status code (filtered to 'F' for completed)"
+        tests:
+          - not_null
+
+      - name: O_TOTALPRICE
+        description: "Total monetary value of the order"
+        tests:
+          - not_null
+
+      - name: O_ORDERDATE
+        description: "Date the order was placed"
+        tests:
+          - not_null
+
+      - name: O_ORDERPRIORITY
+        description: "Priority level assigned to the order"
+
+      - name: O_CLERK
+        description: "Identifier of the clerk who processed the order"
+
+      - name: O_SHIPPRIORITY
+        description: "Shipping priority code"
+
+      - name: O_COMMENT
+        description: "Comment text on the order"
+
+      - name: C_CUSTKEY
+        description: "Primary key from the customer dimension (same value as O_CUSTKEY due to join)"
+        tests:
+          - not_null
+
+      - name: C_NAME
+        description: "Customer name"
+
+      - name: C_ADDRESS
+        description: "Customer street address"
+
+      - name: C_NATIONKEY
+        description: "Foreign key to the nation dimension"
+        tests:
+          - not_null
+
+      - name: C_PHONE
+        description: "Customer phone number"
+
+      - name: C_ACCTBAL
+        description: "Customer account balance"
+
+      - name: C_MKTSEGMENT
+        description: "Customer market segment classification"
+
+      - name: C_COMMENT
+        description: "Comment text on the customer"
