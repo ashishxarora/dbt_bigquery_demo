@@ -1,0 +1,31 @@
+MERGE INTO DTT.HOLISTIC_IP_BOTS TARGET USING
+(
+    SELECT 
+        CASE 
+            WHEN region_id = 'USA' THEN 'ebates.com' 
+            WHEN region_id IN ('GBR','gbr') THEN 'uk' 
+        END AS TENANT,
+        REPLACE(DATE(EVENT_MINUTE),'-','') AS VISIT_DATE_ID,
+        IP_ADDRESS,
+        SUM(NO_OF_EVENTS_IN_A_MINUTE) AS FAST_CLICK_RATE,
+        'Holistic' AS SOURCE
+    FROM
+    (
+        SELECT
+            DATE_TRUNC('MINUTE',SOURCE_CREATED_AT_MILLIS) AS EVENT_MINUTE,
+            cdn:ip_address AS IP_ADDRESS,
+            region_id, 
+            COUNT(*) AS NO_OF_EVENTS_IN_A_MINUTE
+        FROM ods.rewards_messaging_useracquisition_trafficattribution_surface_visited_attribution
+        WHERE INSERT_TIMESTAMP >= '2025-10-28'
+          AND IP_ADDRESS IS NOT NULL
+        GROUP BY EVENT_MINUTE, IP_ADDRESS, region_id
+        HAVING NO_OF_EVENTS_IN_A_MINUTE > 100
+    ) 
+    GROUP BY VISIT_DATE_ID, IP_ADDRESS, region_id
+) SOURCE
+ON TARGET.VISIT_DATE_ID = SOURCE.VISIT_DATE_ID
+   AND TARGET.IP_ADDRESS = SOURCE.IP_ADDRESS
+WHEN NOT MATCHED THEN 
+INSERT (IP_ADDRESS, VISIT_DATE_ID, FAST_CLICK_RATE, TENANT, SOURCE)
+VALUES (SOURCE.IP_ADDRESS, SOURCE.VISIT_DATE_ID, SOURCE.FAST_CLICK_RATE, SOURCE.TENANT, SOURCE.SOURCE);
